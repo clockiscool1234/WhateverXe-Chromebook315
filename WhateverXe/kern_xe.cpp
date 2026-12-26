@@ -7573,6 +7573,13 @@ bool XE::prepareDisplay13RGBMode(void *ctl,void *fb,void *path,uint32_t *mode,co
     // a Display12 dither target, which need not describe the RGB stream.
     constexpr unsigned pipeBPC[]={0,1,2,4};
     const auto outputBPC=pipeBPC[depth.code];
+    // Spatial dithering for a 6 bpc stream on the port A panel.
+    const bool dither=ddi==0 && outputBPC==2;
+    if (ddi==0) {
+        uint32_t info[]={depth.code,outputBPC,mode[12]};
+        IORegistryEntry::getRegistryRoot()->setProperty("WEXPanelDepth",info,sizeof(info));
+    }
+    if (dither) mode[12]=(mode[12]&~0x1cU)|0x10U;
     if (!retained) {
         mode[12]=(mode[12]&~0xe0U)|(outputBPC<<5);
         return true;
@@ -7587,6 +7594,11 @@ bool XE::prepareDisplay13RGBMode(void *ctl,void *fb,void *path,uint32_t *mode,co
     if (io.read(0x60400+bank)!=mode[1]) return false;
     const auto pipeMisc=io.read(0x70030+bank);
     if (pipeMisc==UINT32_MAX || (pipeMisc&0x08000800U) || ((pipeMisc>>5)&7)!=outputBPC) return false;
+    if (dither && (pipeMisc&0x1cU)!=0x10U) io.write(0x70030+bank,(pipeMisc&~0x1cU)|0x10U);
+    if (ddi==0) {
+        uint32_t live[]={pipeMisc,io.read(0x70030+bank)};
+        IORegistryEntry::getRegistryRoot()->setProperty("WEXPanelDepthLive",live,sizeof(live));
+    }
     const auto reg=0x60410+bank;
     const auto msa=io.read(reg);
     if (msa==UINT32_MAX || (msa&0xc006)) return false;
