@@ -8287,7 +8287,7 @@ bool XE::display13BootPanelDSCOff(void *port,unsigned ddi) {
      (io.read(0x60540+bank)&0x80000000U) || (io.read(0x64000+0x100*ddi)&0x80000000U) ||
      (io.read(dss)&0xf0300000U) || (io.read(dss+4)&0x80008000U))return SourceState::Busy;
   const auto ctl2=io.read(0x60404+bank),cmtg=io.read(0x6fa88);
-  if(!ctl2 && !(cmtg&0x80000000U))return SourceState::Stopped;
+  if(!(ctl2&~0xC0U) && !(cmtg&0x80000000U))return SourceState::Stopped;
   if(!ddi && !pipe && c.bootPanelCMTGSecondary && AlderLakeN::cmtgSecondaryA(ctl2,cmtg))
    return SourceState::RetainedCMTG;
   return SourceState::Busy;
