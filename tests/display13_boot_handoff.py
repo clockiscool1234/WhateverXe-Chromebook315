@@ -390,7 +390,7 @@ void firstMode(Fixture &f,Map &m) {
         const auto nativePipe=testPlan[12];
         const auto expectedPipe=display12Producer
           ? (code==3 ? nativePipe&~0xf0U : nativePipe)
-          : (nativePipe&~0xe0U)|(pipeCode[code]<<5);
+          : ((((testPlan[1]>>27)&15)==1 && code==2 ? (nativePipe&~0x1cU)|0x10U : nativePipe)&~0xe0U)|(pipeCode[code]<<5);
         if(i==1)m.regs[0x60410]^=0x20; // stale depth omitted by the native comparator
         const bool full=display12Producer
           ? XE::wrapTGLRetainedMode(f.ctl,f.fb,f.path,testPlan,timing,nullptr)
@@ -412,6 +412,8 @@ void firstMode(Fixture &f,Map &m) {
   for(unsigned depth=0;depth<4;++depth) {
    params[1]=m.regs[0x60400]=(originalLink&~0x700000U)|(depth<<20);
    params[12]=m.regs[0x70030]=(originalPipe&~0xe0U)|(pipeBPC[depth]<<5);
+   if(((params[1]>>27)&15)==1 && depth==2) // port A 6 bpc is dithered
+    params[12]=m.regs[0x70030]=(params[12]&~0x1cU)|0x10U;
    params[3]=1|((msaBPC[depth]^0x20U));m.regs[0x60410]=params[3]|0x08;
    memcpy(f.path+0x128,params,sizeof(params));
    assert(!XE::selectBootMode(f.ctl,f.fb,f.path,params,timing,nullptr));
